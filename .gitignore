@@ -11,3 +11,6 @@ __pycache__/
 
 # Large local feature caches (manifests are intentionally not ignored)
 *.npz
+
+# release staging
+releases/

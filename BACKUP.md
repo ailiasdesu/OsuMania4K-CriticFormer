@@ -1,43 +1,43 @@
 # Backup and dataset notes
 
-## Repository contents
+## GitHub
 
-This repository contains:
+Repository: https://github.com/ailiasdesu/OsuMania4K-CriticFormer
+
+Stage 1 checkpoints: https://github.com/ailiasdesu/OsuMania4K-CriticFormer/releases/tag/v0.1-stage1
+
+## Repository contents
 
 - Source code and training scripts
 - Configs
 - Manifests and weak labels
 - Annotation spec, queue and templates
 - Evaluation reports and algorithm design
-- Model checkpoints are distributed as GitHub Release assets, not in git history
+- Cache indexes
+- Model checkpoints are release assets, not git history
 
-## What is NOT in git
+## What is not in Git
 
-The full training feature cache is 153 GB on the cloud and 22.8 GB locally.
-It cannot be stored in a normal GitHub repository.
+The full training feature cache is about 153 GB on the cloud and 22.8 GB in
+the local project. It cannot be stored in a normal GitHub repository.
 
-The cache is derived data generated from the local osu! corpus and the
-manifests in data/manifests. It can be regenerated.
+The cache is derived data generated from the local osu! corpus and manifests.
+It can be regenerated.
 
 ## Regenerating the cache
 
-    python tools/build_manifest.py
+    python tools/build_local_corpus.py
     python train.py --precache-only --manifest data/manifests/local_4k_ranked_loved_all_unique.jsonl
 
-The cache contains:
-
-- chart state grids
-- chart kinematics
-- percussive audio features
-- harmonic audio features
-- onset / RMS / break features
+The cache contains chart state grids, kinematics, percussive/harmonic audio
+features and onset/RMS/break features.
 
 ## Source corpus
 
-Local osu! corpus is under the user's osu! Songs directory.
-The cache is disposable; manifests and raw corpus are the source of truth.
+Local osu! corpus remains under the osu! Songs directory. The feature cache is
+disposable; manifests and raw corpus are the source of truth.
 
-## Checkpoints
+## Local cleanup
 
-Checkpoint files are hosted as GitHub Release assets.
-See the Releases page for stage1_best_warm1 and structural checkpoints.
+Local feature cache and checkpoint files are removed after the GitHub backup.
+They can be regenerated from the corpus and manifests.
