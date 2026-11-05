@@ -1,0 +1,47 @@
+{
+  "songs_root": "E:\\osu!\\Songs",
+  "scan": {
+    "total_osu": 27410,
+    "invalid_id": 159,
+    "not_4k": 6828,
+    "not_mania": 2188,
+    "missing_audio": 90
+  },
+  "full_index": {
+    "charts": 18145,
+    "beatmapsets": 5124,
+    "unique_audio": 8393,
+    "audio_gb": 33.1,
+    "split_charts": {
+      "train": 16390,
+      "test": 887,
+      "val": 868
+    },
+    "split_audio_groups": {
+      "train": 16390,
+      "test": 887,
+      "val": 868
+    }
+  },
+  "core": {
+    "charts": 3000,
+    "beatmapsets": 2330,
+    "unique_audio": 2505,
+    "audio_gb": 8.81,
+    "split_charts": {
+      "val": 145,
+      "test": 149,
+      "train": 2706
+    },
+    "split_audio_groups": {
+      "val": 145,
+      "test": 149,
+      "train": 2706
+    }
+  },
+  "notes": [
+    "Ranked/Loved status is not stored in local .osu files; status=unknown_local.",
+    "Manifests reference original audio files and do not copy copyrighted media.",
+    "Use the official osu! API with user authorization if status filtering is required."
+  ]
+}

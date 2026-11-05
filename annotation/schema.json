@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criticformer.local/schema/human_annotation.v1.json",
+  "title": "CriticFormer human annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "annotation_id",
+    "chart_id",
+    "annotator_id",
+    "split",
+    "round",
+    "scores",
+    "anomaly_bars",
+    "critique",
+    "confidence"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "annotation_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "chart_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "annotator_id": {"type": "string", "minLength": 1, "maxLength": 64},
+    "split": {"enum": ["train", "val", "test", "pilot", "gold"]},
+    "round": {"enum": ["pilot", "main", "double", "adjudication", "gold"]},
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Rhythmic_Fidelity",
+        "Structural_Expressiveness",
+        "Playability_Flow",
+        "Creativity_Gimmick",
+        "Rankability",
+        "Consistency"
+      ],
+      "properties": {
+        "Rhythmic_Fidelity": {"$ref": "#/definitions/score"},
+        "Structural_Expressiveness": {"$ref": "#/definitions/score"},
+        "Playability_Flow": {"$ref": "#/definitions/score"},
+        "Creativity_Gimmick": {"$ref": "#/definitions/score"},
+        "Rankability": {"$ref": "#/definitions/score"},
+        "Consistency": {"$ref": "#/definitions/score"}
+      }
+    },
+    "anomaly_bars": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bar_index", "severity", "tag"],
+        "properties": {
+          "bar_index": {"type": "integer", "minimum": 1, "maximum": 100000},
+          "severity": {"type": "integer", "enum": [1, 2, 3]},
+          "tag": {
+            "enum": [
+              "off_phase",
+              "missing_accent",
+              "overmapped",
+              "undermapped",
+              "ln_issue",
+              "jack_issue",
+              "density_spike",
+              "unsupported_gimmick",
+              "audio_mismatch",
+              "other"
+            ]
+          },
+          "note": {"type": "string", "maxLength": 200}
+        }
+      }
+    },
+    "critique": {"type": "string", "minLength": 10, "maxLength": 500},
+    "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+    "notes": {"type": "string", "maxLength": 1000},
+    "flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "invalid_chart",
+          "audio_missing",
+          "corrupt_file",
+          "not_4k",
+          "too_short",
+          "low_confidence",
+          "needs_adjudication"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "bar_count": {"type": "integer", "minimum": 1},
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": "string", "format": "date-time"},
+    "duration_sec": {"type": "number", "minimum": 0},
+    "label_source": {"enum": ["human", "adjudicated", "gold"]},
+    "adjudication_of": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "annotation_id values that were adjudicated"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "definitions": {
+    "score": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 10.0,
+      "multipleOf": 0.5
+    }
+  }
+}

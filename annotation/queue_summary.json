@@ -1,0 +1,14 @@
+{
+  "manifest": "data\\manifests\\local_4k_ranked_loved_all_unique_weak_labels.jsonl",
+  "queue_jsonl": "annotation\\queue.jsonl",
+  "queue_csv": "annotation\\queue.csv",
+  "total": 2400,
+  "splits": {
+    "train": 2000,
+    "val": 200,
+    "test": 200
+  },
+  "pilot": 50,
+  "predictions_used": false,
+  "seed": 42
+}

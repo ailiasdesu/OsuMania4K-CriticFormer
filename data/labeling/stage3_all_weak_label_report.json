@@ -1,0 +1,27 @@
+{
+  "manifest": "data\\manifests\\local_4k_ranked_loved_all_unique.jsonl",
+  "output": "data\\manifests\\local_4k_ranked_loved_all_unique_weak_labels.jsonl",
+  "charts": 14703,
+  "skipped": 0,
+  "status_counts": {
+    "ranked": 12689,
+    "loved": 2014
+  },
+  "label_source": "weak_heuristic_v1",
+  "score_means": {
+    "Rhythmic_Fidelity": 9.4694,
+    "Structural_Expressiveness": 7.9662,
+    "Playability_Flow": 9.9241,
+    "Creativity_Gimmick": 6.2426,
+    "Rankability": 9.1606
+  },
+  "score_stds": {
+    "Rhythmic_Fidelity": 0.6166,
+    "Structural_Expressiveness": 0.4415,
+    "Playability_Flow": 0.4068,
+    "Creativity_Gimmick": 0.8162,
+    "Rankability": 0.2882
+  },
+  "tokenizer_dir": "data\\tokenizer_critic_weak",
+  "warning": "Weak heuristic labels are not human ground truth; do not report them as expert annotations."
+}

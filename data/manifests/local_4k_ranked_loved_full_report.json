@@ -1,0 +1,24 @@
+{
+  "core_charts": 18145,
+  "ranked_loved_charts": 14931,
+  "excluded_not_ranked_loved": 3214,
+  "match_source": {
+    "beatmap": 14928,
+    "beatmapset": 25
+  },
+  "official_status_counts": {
+    "None": 3192,
+    "ranked": 12881,
+    "loved": 2050,
+    "graveyard": 22
+  },
+  "split_counts": {
+    "train": 13516,
+    "test": 736,
+    "val": 679
+  },
+  "outputs": {
+    "enriched": "D:\\文件存放处\\code\\osu mania model\\osu_mania_4k_critic\\data\\manifests\\local_4k_full_enriched.jsonl",
+    "filtered": "D:\\文件存放处\\code\\osu mania model\\osu_mania_4k_critic\\data\\manifests\\local_4k_ranked_loved_full.jsonl"
+  }
+}

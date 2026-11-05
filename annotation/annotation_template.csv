@@ -1,0 +1,2 @@
+chart_id,annotator_id,split,round,Rhythmic_Fidelity,Structural_Expressiveness,Playability_Flow,Creativity_Gimmick,Rankability,Consistency,anomaly_bars,critique,confidence,notes,flags,started_at,finished_at,duration_sec
+osu_2258948,demo,train,main,8.5,8,9,7.5,8.5,8.5,"42:1:overmapped:局部密度略高","00:42 附近副歌密度略高于主歌，但整体键型与鼓点匹配，Playability_Flow 良好；建议保留现有手位并稍微降低局部密度。",0.86,"节奏和手感较稳定，创意普通。",,2026-11-01T10:00:00+08:00,2026-11-01T10:04:00+08:00,240

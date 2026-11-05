@@ -1,0 +1,13 @@
+# Local secrets
+data/secrets/
+.env
+
+# Generated / runtime artifacts
+runs/
+data/cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Large local feature caches (manifests are intentionally not ignored)
+*.npz

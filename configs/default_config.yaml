@@ -1,0 +1,239 @@
+# =============================================================================
+# OsuMania4K-CriticFormer - complete default configuration
+# All tensor dimensions are derived from this file. Units: milliseconds unless
+# a key says otherwise. The 1/48 grid is defined against one osu! beat (1/4).
+# =============================================================================
+project:
+  name: OsuMania4K-CriticFormer
+  seed: 42
+  device: auto                  # auto | cuda | cpu
+  output_dir: runs
+  compile: false
+
+data:
+  # Corpus layout: osu_dir/**/*.osu, audio_dir contains the referenced audio.
+  osu_dir: data/osu_files
+  audio_dir: data/audio
+  cache_dir: data/cache
+  metadata_dir: data/metadata
+  manifest: null                # optional jsonl/csv manifest; null = scan osu_dir
+  split: train
+  train_ratio: 0.9
+  val_ratio: 0.05
+  test_ratio: 0.05
+
+  # --- beat-synchronised representation -------------------------------------
+  grid_subdivision: 48          # 1/48 beat; LCM(1,2,3,4,6,8,12,16,24)
+  beats_per_bar: 4
+  num_columns: 4
+  state_categories: 5           # empty, tap, LN head, LN body, LN tail
+  phase_categories: 9           # 1/1, 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, other
+  kinematic_dim: 24
+  audio_dim: 164
+  perc_dim: 80
+  harm_dim: 84
+  max_seq_len: 8192             # train.py --profile auto lowers this per VRAM
+  min_seq_len: 48
+  tail_padding_steps: 0
+  max_bar_count: 256
+  crop_mode: random             # random | center | none
+
+  # --- dual-stream audio extraction -----------------------------------------
+  sample_rate: 22050
+  n_mels: 64
+  n_fft: 1024
+  hop_length: 128
+  fmin: 20.0
+  fmax: 11025.0
+  cqt_bins_per_octave: 12
+  hpss_margin: [1.0, 5.0]
+  silence_rms_db: -40.0
+  break_onset_threshold: 0.05
+  audio_device: auto            # torchaudio mel extraction device
+  cache_audio: true
+  strict_audio: false           # false -> deterministic zero audio + is_break
+  audio_workers: 1
+
+  # --- domain negative synthesis --------------------------------------------
+  augment:
+    enabled: true
+    seed: 42
+    max_corruptions: 2
+    p_accent_inversion: 0.20
+    p_kinematic_disruption: 0.20
+    p_ln_release_collision: 0.20
+    p_silence_overmapping: 0.20
+    p_off_snap_drift: 0.20
+    jack_threshold_ms: 75.0
+    ln_collision_min_ms: 15.0
+    ln_collision_max_ms: 35.0
+    off_snap_steps: [1, 2]
+    silence_insert_density: 8     # notes per bar in a break
+
+  dataset:
+    paired_negatives: false      # stage 2 trainer switches this on
+    strict_metadata: false
+    return_metadata: true
+    use_cache: true
+    tokenizer_path: null
+
+model:
+  d_model: 256
+  n_heads: 8
+  d_ff: 1024
+  dropout: 0.1
+  attn_dropout: 0.0
+  max_seq_len: 8192
+  gradient_checkpointing: true
+
+  audio_encoder:
+    n_layers: 4
+    loop_count: 2
+    perc_downsample_factor: 1
+    harmonic_downsample_factor: 2
+    conv_kernels: [5, 3]
+    local_window: 96
+    max_full_attention: 512     # short sequences use exact full attention
+    rope_base: 10000.0
+    grad_checkpointing: true
+
+  chart_encoder:
+    n_layers: 6
+    loop_count: 2
+    downsample_factor: 2
+    local_window: 96
+    summary_tokens_per_bar: 1
+    grad_checkpointing: true
+    dual_rope: true
+    beat_rope_base: 10000.0
+    ms_rope_base: 10000.0
+    phrase_bars: 4
+    section_bars: 16
+    use_hierarchical_summary: true
+    use_dilated: true
+    dilated_offsets: [-384, -192, 192, 384]
+
+  fusion:
+    local_window: 96
+    metrical_bias_scale: 1.0
+    metrical_bias_hidden: 64
+    gate_hidden: 256
+    dropout: 0.1
+
+  vpc:
+    hidden_dim: 256
+    kernel_size: 5
+    kl_weight: 0.1
+    temperature: 1.0
+
+  heads:
+    score_dim: 5
+    score_names:
+      - Rhythmic_Fidelity
+      - Structural_Expressiveness
+      - Playability_Flow
+      - Creativity_Gimmick
+      - Rankability
+    pooling_queries: 8
+    pooling_heads: 4
+    score_logvar_min: -6.0
+    score_logvar_max: 3.0
+    anomaly_hidden: 256
+    perceiver_layers: 2
+    perceiver_latents: 64
+    perceiver_heads: 8
+    perceiver_ff: 1024
+    top_k_windows: 8
+    window_radius_bars: 1
+    critique:
+      mode: local                 # local | qwen2.5
+      vocab_size: 16384
+      d_model: 256
+      n_heads: 8
+      d_ff: 1024
+      n_layers: 4
+      max_position: 512
+      max_new_tokens: 160
+      dropout: 0.1
+      qwen_model_name: Qwen/Qwen2.5-1.5B-Instruct
+      lora_r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      load_in_4bit: false
+      freeze_base: true
+
+training:
+  batch_size: 2
+  eval_batch_size: 1
+  num_workers: 0
+  grad_accum_steps: 8
+  max_epochs_per_stage: 12
+  lr: 2.0e-4
+  encoder_lr: 1.0e-4
+  head_lr: 4.0e-4
+  weight_decay: 0.05
+  betas: [0.9, 0.98]
+  eps: 1.0e-8
+  warmup_ratio: 0.05
+  min_lr_ratio: 0.02
+  amp: bf16                     # bf16 | fp16 | off
+  gradient_checkpointing: true
+  fused_optimizer: true         # CUDA fused AdamW (falls back automatically)
+  tf32: true                    # RTX/Ampere: TF32 for residual fp32 matmuls
+  cudnn_benchmark: true         # fixed-shape conv front-end autotuning
+  prefetch_factor: 2            # only used when num_workers > 0
+  persistent_workers: true
+  max_grad_norm: 1.0
+  log_every: 10
+  eval_every_epochs: 1
+  save_every_steps: 500
+  keep_last_checkpoints: 2
+  seed: 42
+  pause_file: PAUSE
+  continuity:
+    window: 96
+    pairs_per_token: 8
+    min_offset: 2
+    audio_margin: 0.35
+    variance_weight: 0.05
+    same_bar: true
+
+  stages:
+    stage1:
+      epochs: 10
+      weight_infonce: 1.0
+      weight_span_mcm: 1.0
+      weight_vpc: 0.1
+      weight_continuity: 0.05
+      span_mask_ratio: 0.15
+      poisson_lambda: 6.0
+      focal_gamma: 2.0
+      focal_class_alpha: [0.1, 1.0, 1.2, 0.5, 1.2]
+      temperature_init: 0.07
+    stage2:
+      epochs: 4
+      weight_accent: 1.0
+      weight_simpo: 1.0
+      weight_gate: 1.0
+      weight_continuity: 0.05
+      accent_margin: 0.25
+      beta_pref: 2.0
+      gamma_margin: 1.0
+      onset_high: 0.65
+      onset_low: 0.20
+      paired_negatives: true
+    stage3:
+      epochs: 6
+      weight_score: 1.0
+      weight_anomaly: 1.0
+      weight_lm: 1.0
+      weight_continuity: 0.02
+      huber_delta: 0.5
+      label_smoothing: 0.1
+      anomaly_focal_alpha: 0.75
+      anomaly_focal_gamma: 2.0
+
+  inference:
+    top_k: 8
+    confidence_z: 1.96
+    score_scale: 10.0

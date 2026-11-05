@@ -1,0 +1,12 @@
+torch>=2.2
+torchaudio>=2.2
+einops>=0.7
+numpy>=1.26,<3
+librosa>=0.10
+PyYAML>=6.0
+soundfile>=0.12
+pytest>=8.0
+# Optional mode B (Qwen2.5 LoRA critique decoder)
+# transformers>=4.44
+# peft>=0.12
+# accelerate>=0.33

@@ -1,0 +1,27 @@
+{
+  "manifest": "D:\\文件存放处\\code\\osu mania model\\osu_mania_4k_critic\\data\\manifests\\local_4k_ranked_loved_core.jsonl",
+  "output": "D:\\文件存放处\\code\\osu mania model\\osu_mania_4k_critic\\data\\manifests\\local_4k_ranked_loved_core_weak_labels.jsonl",
+  "charts": 2551,
+  "skipped": 0,
+  "status_counts": {
+    "ranked": 2247,
+    "loved": 304
+  },
+  "label_source": "weak_heuristic_v1",
+  "score_means": {
+    "Rhythmic_Fidelity": 9.4749,
+    "Structural_Expressiveness": 7.9516,
+    "Playability_Flow": 9.9247,
+    "Creativity_Gimmick": 6.2258,
+    "Rankability": 9.1546
+  },
+  "score_stds": {
+    "Rhythmic_Fidelity": 0.6073,
+    "Structural_Expressiveness": 0.446,
+    "Playability_Flow": 0.4166,
+    "Creativity_Gimmick": 0.8163,
+    "Rankability": 0.3017
+  },
+  "tokenizer_dir": "D:\\文件存放处\\code\\osu mania model\\osu_mania_4k_critic\\data\\tokenizer_critic_weak",
+  "warning": "Weak heuristic labels are not human ground truth; do not report them as expert annotations."
+}
