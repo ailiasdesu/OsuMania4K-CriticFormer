@@ -5,6 +5,15 @@ beat-synchronised audio/chart alignment, dump-aware gated cross-attention,
 information-theoretic novelty estimation, calibrated five-axis scoring and
 timestamped modding critique generation.
 
+## Migrating the released Stage 1 checkpoint
+
+For the official `stage1_best_warm1.pt`, use
+[the warm1 migration tool](docs/warm1_migration.md) before adapting to the
+current Stage 1 objectives and causal VPC. It preserves the original weights
+and initializes the missing audio-only head. Use the checkpoint's architecture
+configuration rather than the default YAML. The migrated file is a warm start,
+not a new trained checkpoint.
+
 ## Quick start
 
     cd osu_mania_4k_critic
