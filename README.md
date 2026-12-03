@@ -48,9 +48,11 @@ training stages (forward, losses, backward, optimizer step) on CPU.
   optional Qwen2.5-1.5B mode keeps a frozen ~1.5B base and trains only LoRA.
 - **Dump-aware fusion**: per-dimension transient gate, onset-anchored
   percussion branch and groove/dump branch with a learned metrical-prior bias.
-- **Novelty/VPC**: causal prior p(S_t | chart_<t), audio-conditioned posterior
-  q(S_t | chart_<t, audio_t), directed information gain and an explicit
-  surprisal/gain context for Creativity_Gimmick scoring.
+- **Novelty/VPC**: a chart-prefix prior p(S_t | chart_<t), and an
+  audio-conditioned posterior using the same strict chart prefix plus contextual
+  audio features. Their target-conditioned likelihood difference is an offline
+  novelty diagnostic for Creativity_Gimmick scoring, not a streaming audio metric.
+  See [VPC causality and checkpoint notes](docs/vpc_chart_causality.md).
 - **Heads**: heteroscedastic attention-pooled scores (mu, log sigma^2) for five
   orthogonal axes, bar anomaly localisation, Perceiver Resampler prefix and a
   local causal/cross-attention critique decoder. Optional mode B swaps in

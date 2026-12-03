@@ -283,8 +283,13 @@ class OsuMania4KCriticFormer(nn.Module):
         fused = fusion_out["fused"]
 
         vpc_target = vpc_targets if vpc_targets is not None else states
+        # The scoring encoder is bidirectional. Even a shifted contextual
+        # embedding can contain the current target or future chart notes.
+        vpc_history = self.chart_encoder.vpc_history_tokens(
+            states, phase_id, phase_sin, phase_cos, delta_ms, attention_mask
+        )
         vpc_out = self.vpc(
-            chart_features,
+            vpc_history,
             perc_features,
             harm_features,
             targets=vpc_target,
