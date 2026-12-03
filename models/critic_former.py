@@ -226,6 +226,10 @@ class OsuMania4KCriticFormer(nn.Module):
         audio = batch["audio_features"].float()
         states = batch["states"].long()
         kin = batch["kin"].float()
+        if stage == 1 and span_mask is not None:
+            # These features were generated from the intact chart; IOI and LN
+            # lookahead can expose masked notes even at unmasked positions.
+            kin = kin.masked_fill(span_mask.bool().any(dim=1)[:, None, None], 0.0)
         phase_id = batch["phase_id"].long()
         phase_sin = batch["phase_sin"].float()
         phase_cos = batch["phase_cos"].float()
@@ -292,7 +296,10 @@ class OsuMania4KCriticFormer(nn.Module):
         scored = self.scored_norm(scored)
         scored = scored * attention_mask.to(dtype=scored.dtype).unsqueeze(-1)
 
-        states_logits = self.state_reconstruction_head(scored)          # [B,T,4,5]
+        # VPC novelty is computed with the true states during masked training.
+        # Keep it available to VPC/scoring, but never feed it to reconstruction.
+        reconstruction = self.scored_norm(fused) if stage == 1 and span_mask is not None else scored
+        states_logits = self.state_reconstruction_head(reconstruction)          # [B,T,4,5]
         accent_weight = self.accent_head(scored, attention_mask)         # [B,T]
         score_out = self.score_head(scored, attention_mask)
         scores = score_out["scores"]                                     # [B,5] in [0,10]

@@ -692,7 +692,7 @@ class CriticFormerTrainer:
         out = self._forward(corrupted, stage=1, span_mask=span_mask,
                             vpc_targets=states)
 
-        infonce = self._infonce_loss(out)
+        infonce = self._infonce_loss(out, batch)
         states_logits = out.get("states_logits")
         if isinstance(states_logits, torch.Tensor):
             span_mcm = self.span_mcm(states_logits, states,
@@ -750,7 +750,17 @@ class CriticFormerTrainer:
             cursor += epochs
         return None
 
-    def _infonce_loss(self, out: Mapping[str, Any]) -> torch.Tensor:
+    @staticmethod
+    def _audio_rows(batch: Mapping[str, Any], ref: torch.Tensor) -> torch.Tensor:
+        missing = batch.get("audio_missing")
+        if isinstance(missing, torch.Tensor):
+            if missing.shape != (ref.shape[0],):
+                raise ValueError("audio_missing must have shape [B]")
+            return ~missing.to(device=ref.device, dtype=torch.bool)
+        return torch.ones(ref.shape[0], dtype=torch.bool, device=ref.device)
+
+    def _infonce_loss(self, out: Mapping[str, Any],
+                      batch: Optional[Mapping[str, Any]] = None) -> torch.Tensor:
         audio = out.get("bar_audio_emb")
         chart = out.get("bar_chart_emb")
         if not isinstance(audio, torch.Tensor) or not isinstance(chart, torch.Tensor):
@@ -763,26 +773,33 @@ class CriticFormerTrainer:
             bar_mask = torch.ones(audio.shape[:2], dtype=torch.bool, device=audio.device)
         bar_mask = bar_mask.bool()
         valid = bar_mask & torch.isfinite(audio).all(dim=-1) & torch.isfinite(chart).all(dim=-1)
+        valid = valid & self._audio_rows(batch or {}, audio)[:, None]
+        if not valid.any():
+            return audio[valid].sum() + chart[valid].sum()
         audio_sel = audio[valid]
         chart_sel = chart[valid]
-        if audio_sel.shape[0] < 2:
-            return self._output_zero(out)
         if isinstance(self.infonce_audio_proj, nn.Module):
             audio_sel = self.infonce_audio_proj(audio_sel.float())
         if isinstance(self.infonce_chart_proj, nn.Module):
             chart_sel = self.infonce_chart_proj(chart_sel.float())
         loss = self.infonce(audio_sel.float(), chart_sel.float())
 
-        audio_song = self._attention_pool(audio.float(), bar_mask, self.infonce_audio_pool)
-        chart_song = self._attention_pool(chart.float(), bar_mask, self.infonce_chart_pool)
+        rows = valid.any(dim=1)
+        pool_mask = valid[rows]
+        audio_clean = audio[rows].masked_fill(~pool_mask[..., None], 0)
+        chart_clean = chart[rows].masked_fill(~pool_mask[..., None], 0)
+        audio_song = self._attention_pool(audio_clean.float(), pool_mask, self.infonce_audio_pool)
+        chart_song = self._attention_pool(chart_clean.float(), pool_mask, self.infonce_chart_pool)
         loss = loss + 0.5 * self.infonce(audio_song.float(), chart_song.float())
 
         # Hard-negative memory queue.  Queue tensors are updated with detached
         # current-song embeddings only during optimization.
+        if not self.model.training or not torch.is_grad_enabled() or self.infonce_queue_size <= 0:
+            return loss
         if self._queue_audio is None or self._queue_chart is None:
-            self._queue_audio = audio_song.detach()
-            self._queue_chart = chart_song.detach()
-        elif torch.is_grad_enabled() and self.infonce_queue_size > 0:
+            self._queue_audio = audio_song.detach()[-self.infonce_queue_size:]
+            self._queue_chart = chart_song.detach()[-self.infonce_queue_size:]
+        else:
             queue_audio = self._queue_audio
             queue_chart = self._queue_chart
             all_audio = torch.cat((audio_song, queue_audio), dim=0)
@@ -818,7 +835,7 @@ class CriticFormerTrainer:
             return self._output_zero(out)
         if audio.shape[:2] != chart.shape[:2]:
             return self._output_zero(out)
-        attention = self._attention_mask(batch, chart)
+        attention = self._attention_mask(batch, chart) & self._audio_rows(batch, chart)[:, None]
         bar_index = batch.get("bar_index")
         if not isinstance(bar_index, torch.Tensor):
             bar_index = None
@@ -840,7 +857,7 @@ class CriticFormerTrainer:
                 "vpc_kl": self._to_float(result["kl"]),
             }
             margin_penalty = F.relu(
-                result["prior_ce"] - result["posterior_ce"] + self.vpc_margin
+                result["posterior_ce"] - result["prior_ce"].detach() + self.vpc_margin
             )
             loss = loss + self.vpc_margin_weight * margin_penalty
             metrics["vpc_margin_penalty"] = self._to_float(margin_penalty)
