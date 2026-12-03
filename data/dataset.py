@@ -892,7 +892,8 @@ class OsuManiaDataset(Dataset):
                 )
             )
 
-        metadata["audio_missing"] = bool(payload.get("meta", {}).get("audio_missing", True))
+        item["audio_missing"] = bool(payload.get("meta", {}).get("audio_missing", True))
+        metadata["audio_missing"] = item["audio_missing"]
         metadata["audio_path"] = payload.get("meta", {}).get("audio_path")
         metadata["negative_types"] = list(self.negative_types or [])
         item["metadata"] = _json_safe(metadata) if self.return_metadata else {}
@@ -2243,6 +2244,10 @@ def dynamic_collate(
     for item in items:
         metadata.append(item.get("metadata", {}))
     output["metadata"] = metadata
+    output["audio_missing"] = torch.tensor([
+        bool(item.get("audio_missing", m.get("audio_missing", False) if isinstance(m, Mapping) else False))
+        for item, m in zip(items, metadata)
+    ], dtype=torch.bool)
     return output
 
 
