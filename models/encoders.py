@@ -405,6 +405,33 @@ class ChartKinematicTransformerEncoder(nn.Module):
         emb = chart_state + phase_e + kin_e + trig_e + delta_e
         return self.in_norm(emb)
 
+    def vpc_history_tokens(
+        self,
+        states: torch.Tensor,
+        phase_id: torch.Tensor,
+        phase_sin: torch.Tensor,
+        phase_cos: torch.Tensor,
+        delta_ms: torch.Tensor,
+        attention_mask: torch.Tensor,
+    ) -> torch.Tensor:
+        """Encode each grid step independently; PriorPredictor shifts by one.
+
+        Do not add whole-chart kinematics or any contextualized tokens here.
+        Use a column-dependent gain rather than summing additive column
+        embeddings, since the latter cannot distinguish lane permutations.
+        """
+        if states.ndim != 3 or states.shape[-1] != 4:
+            raise ValueError("VPC history requires four chart columns")
+        state_ids = states.long().clamp(0, self.state_embedding.num_embeddings - 1)
+        columns = torch.arange(4, device=states.device)
+        gain = 1.0 + torch.tanh(self.column_embedding(columns))
+        state = (self.state_embedding(state_ids) * gain).sum(dim=2)
+        phase = self.phase_embedding(phase_id.long().clamp(0, self.phase_embedding.num_embeddings - 1))
+        trig = self.phase_trig_proj(torch.stack((phase_sin.float(), phase_cos.float()), dim=-1))
+        width = torch.log1p(delta_ms.float().clamp_min(0.0)) / math.log(1001.0)
+        history = self.in_norm(state + phase + trig + self.delta_proj(width.unsqueeze(-1)))
+        return history.masked_fill(~attention_mask.bool().unsqueeze(-1), 0.0)
+
     def _hierarchical_summaries(
         self,
         x: torch.Tensor,
